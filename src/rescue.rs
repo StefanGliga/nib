@@ -78,22 +78,15 @@ pub fn spawn_watchdog(rescue: Rescue, kitty: bool) -> std::io::Result<()> {
     use signal_hook::consts::{SIGHUP, SIGTERM};
 
     let mut signals = signal_hook::iterator::Signals::new([SIGHUP, SIGTERM])?;
-    let tty = std::fs::File::open("/dev/tty").ok();
     std::thread::Builder::new().name("nib-watchdog".into()).spawn(move || {
         let tick = Timespec { tv_sec: 0, tv_nsec: 250_000_000 };
+        let terminal = std::io::stdout();
         loop {
-            // Waits a quarter second unless the tty hangs up first; POLLHUP is
-            // reported even when no events are requested.
-            let hung_up = match &tty {
-                Some(tty) => {
-                    let mut fds = [PollFd::new(tty, PollFlags::empty())];
-                    poll(&mut fds, Some(&tick)).is_ok() && fds[0].revents().intersects(PollFlags::HUP | PollFlags::ERR)
-                }
-                None => {
-                    std::thread::sleep(std::time::Duration::from_millis(250));
-                    false
-                }
-            };
+            // Waits a quarter second unless the terminal hangs up first. macOS
+            // reports a hangup only if asked to, and never on `/dev/tty`.
+            let mut fds = [PollFd::new(&terminal, PollFlags::HUP)];
+            let hung_up =
+                poll(&mut fds, Some(&tick)).is_ok() && fds[0].revents().intersects(PollFlags::HUP | PollFlags::ERR);
             let signalled = signals.pending().next();
             if hung_up || signalled.is_some() {
                 rescue.save_all();

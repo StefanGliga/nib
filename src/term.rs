@@ -50,9 +50,30 @@ fn on_path(program: &str) -> Option<PathBuf> {
     std::env::split_paths(&std::env::var_os("PATH")?).map(|dir| dir.join(program)).find(|p| p.is_file())
 }
 
+/// Makes the terminal we draw on our standard input when that is something
+/// else, such as a pipe or the `/dev/null` that `xargs` provides.
+///
+/// Crossterm would read keys from `/dev/tty` instead, but macOS cannot wait for
+/// input on that alias, and crossterm retries the error forever.
+#[cfg(target_os = "macos")]
+fn claim_stdin() -> io::Result<()> {
+    use std::io::IsTerminal;
+
+    if io::stdin().is_terminal() {
+        return Ok(());
+    }
+    let terminal = io::stdout();
+    if !terminal.is_terminal() {
+        return Err(io::Error::other("neither standard input nor output is a terminal"));
+    }
+    Ok(rustix::stdio::dup2_stdin(terminal)?)
+}
+
 /// Puts the terminal into full-screen editing mode; [`restore`] undoes it.
 /// Returns whether the kitty keyboard protocol is active.
 pub fn enter(mouse: bool) -> io::Result<bool> {
+    #[cfg(target_os = "macos")]
+    claim_stdin()?;
     terminal::enable_raw_mode()?;
     let mut out = io::stdout();
     execute!(out, EnterAlternateScreen, EnableBracketedPaste, EnableFocusChange, cursor::SetCursorStyle::BlinkingBar)?;
