@@ -26,7 +26,10 @@ unicode-segmentation = "1.13.3"
 unicode-width = "0.2.3"
 
 [target.'cfg(unix)'.dependencies]
-rustix = { version = "1.1.6", features = ["event"] }
+rustix = { version = "1.1.6", features = ["event", "stdio"] }
+
+[target.'cfg(unix)'.dev-dependencies]
+rustix = { version = "1.1.6", features = ["event", "pty", "termios"] }
 
 [profile.release]
 lto = "thin"
