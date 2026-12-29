@@ -1,0 +1,34 @@
+[package]
+name = "nib"
+version = "0.1.0"
+edition = "2024"
+description = "A friendly, feature-rich terminal text editor that feels at home in VS Code's integrated terminal"
+license = "MIT"
+
+[dependencies]
+anyhow = "1.0.105"
+clap = { version = "4.6.10", features = ["derive"] }
+crossterm = { version = "0.29.0", features = ["osc52"] }
+ratatui = { version = "0.30.2", default-features = false, features = ["crossterm"] }
+regex = "1.13.2"
+# Only `\n` breaks lines: the editing core assumes it, and so do compilers
+# and grep when they report line numbers.
+ropey = { version = "1.6.1", default-features = false, features = ["simd"] }
+serde = { version = "1.0.229", features = ["derive"] }
+signal-hook = "0.3"
+syntect = { version = "5.3.0", default-features = false, features = ["parsing", "regex-onig", "dump-load"] }
+tempfile = "3.27.0"
+terminal-colorsaurus = "1.0.3"
+thiserror = "2.0.21"
+toml = "1.2.3"
+two-face = { version = "0.5.3", default-features = false, features = ["syntect-onig"] }
+unicode-segmentation = "1.13.3"
+unicode-width = "0.2.3"
+
+[target.'cfg(unix)'.dependencies]
+rustix = { version = "1.1.6", features = ["event"] }
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = true
